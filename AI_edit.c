@@ -407,8 +407,8 @@ int main(void) {
 			//GuiTextBox(gravityBox, AIs[selectedAI].gravityText, sizeof(AIs[selectedAI].gravityText), gravityEdit);
 			GuiValueBoxFloat(gravityBox, NULL, AIs[selectedAI].gravityText, &AIs[selectedAI].gravity, gravityEdit);
 			
-			DrawText("Egg Powerup (doesn't despawn)", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*18), AIFontSize, AIs[selectedAI].eggPowerup ? DARKGREEN : RED);
-			DrawText("Jump Boost Powerup (doesn't despawn)", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*19), AIFontSize, AIs[selectedAI].jumpBoostPowerup ? DARKGREEN : RED);
+			DrawText("Egg Powerup", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*18), AIFontSize, AIs[selectedAI].eggPowerup ? DARKGREEN : RED);
+			DrawText("Jump Boost Powerup", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*19), AIFontSize, AIs[selectedAI].jumpBoostPowerup ? DARKGREEN : RED);
 
 			/*if(!maxSpeedXEdit) {
 				char *end;

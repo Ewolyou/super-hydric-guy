@@ -66,6 +66,8 @@ struct Player {
 	float gravity;
 	float x;
 	float y;
+	float width;
+	float height;
 	int crouching;
 	int frictionSliding;
 	int frictionSlideLeft;
@@ -231,48 +233,82 @@ int checkCollisionOfSubject(int side, float *subjectX, float *subjectY, float su
 	float Y1Pixel = Y1Tile*16;
 	float Y2Pixel = Y2Tile*16;
 
-	//tileRec = levelRecs[] WHAT DO I DO
+	/*
+		X1Tile >= 0 && X1Tile < LEVEL_WIDTH &&
+		X2Tile >= 0 && X2Tile < LEVEL_WIDTH &&
+		Y1Tile >= 0 && Y1Tile < LEVEL_HEIGHT &&
+		Y2Tile >= 0 && Y2Tile < LEVEL_HEIGHT
+	*/
 
-	if(X1Tile >= 0 && X1Tile < LEVEL_WIDTH &&
-	X2Tile >= 0 && X2Tile < LEVEL_WIDTH &&
-	Y1Tile >= 0 && Y1Tile < LEVEL_HEIGHT &&
-	Y2Tile >= 0 && Y2Tile < LEVEL_HEIGHT)
+	Rectangle levelRec = {0, 0, LEVEL_WIDTH, LEVEL_HEIGHT};
+	
+	if(CheckCollisionRecs(subjectRec, levelRec))
 	{
-		if(side == SUBJECT_BOTTOM){
-			int solid = 0;
-			if(level[Y1Tile][X1Tile].solidOT ||
-			level[Y2Tile][X2Tile].solidOT)
-					solid = 1;
-			if(isPlayer && !(*velocityY >= 0)) return 0;
+		int solidOT = 0;
+		int solidOL = 0;
+		int solidOR = 0;
+		int solidOB = 0;
 
-			if(isPlayer && player->groundPounding && (level[Y2Tile][X1Tile].jumpBoost || level[Y2Tile][X2Tile].jumpBoost)) {	
-				if(level[Y2Tile][X1Tile].jumpBoost) {
-					PlaySound(sounds.blockPowerUpThrowSound);
+		int jumpBoostTopL = 0;
+		int jumpBoostTopR = 0;
+		int jumpBoostBottomL = 0;
+		int jumpBoostBottomR = 0;
 
-					if(player->powerup == MINI || player->powerup == SMALL)
-						spawnPowerup(EGG_POWERUP, X1Tile, Y2Tile+1);
-					else {
-						spawnPowerup(JB_POWERUP, X1Tile, Y2Tile+1);
-					}
-
-					level[Y2Tile][X1Tile].jumpBoost = 0;
-					level[Y2Tile][X1Tile].sprite = 29;
-				}
-				if(level[Y2Tile][X2Tile].jumpBoost) {
-					PlaySound(sounds.blockPowerUpThrowSound);
-
-					if(player->powerup == MINI || player->powerup == SMALL)
-						spawnPowerup(EGG_POWERUP, X2Tile, Y2Tile+1);
-					else {
-						spawnPowerup(JB_POWERUP, X2Tile, Y2Tile+1);
-					}
-
-					level[Y2Tile][X2Tile].jumpBoost = 0;
-					level[Y2Tile][X2Tile].sprite = 29;
+		for(int y = 0; y < LEVEL_HEIGHT; y++) {
+			for(int x = 0; x < LEVEL_WIDTH; x++) {
+				if(CheckCollisionRecs(subjectRec, levelRecs[y][x])) {
+					if(level[y][x].solidOT) solidOT = 1;
+					if(level[y][x].solidOL) solidOL = 1;
+					if(level[y][x].solidOR) solidOR = 1;
+					if(level[y][x].solidOB) solidOB = 1;
 				}
 			}
-			if(solid) {
-				*subjectY = Y2Tile * 16 - subjectHeight;
+		}
+
+		if(level[topTile][leftTile].jumpBoost) jumpBoostTopL = 1;
+		if(level[topTile][rightTile].jumpBoost) jumpBoostTopR = 1;
+		if(level[bottomTileForBottom][leftTile].jumpBoost) jumpBoostBottomL = 1;
+		if(level[bottomTileForBottom][rightTile].jumpBoost) jumpBoostBottomR = 1;
+		
+		if(side == SUBJECT_BOTTOM) {
+			if(*velocityY < 0) return 0;
+
+			if(isPlayer && player->groundPounding) {	
+				int spawnTwoEgg = 0; // STILL DOESNT WORK AHHHHHHHHHHHHHHHHHHHHHHHHHHH
+				int spawnTwoJB = 0;
+				if(jumpBoostBottomL) {
+					PlaySound(sounds.blockPowerUpThrowSound);
+
+					if(player->powerup == MINI || player->powerup == SMALL) {
+						spawnPowerup(EGG_POWERUP, leftTile, bottomTileForBottom+1);
+						spawnTwoEgg = 1;
+					}
+					else {
+						spawnPowerup(JB_POWERUP, leftTile, bottomTileForBottom+1);
+						spawnTwoJB;
+					}
+
+					level[bottomTileForBottom][leftTile].jumpBoost = 0;
+					level[bottomTileForBottom][leftTile].sprite = 29;
+				}
+				if(jumpBoostBottomR) {
+					PlaySound(sounds.blockPowerUpThrowSound);
+
+					if(spawnTwoEgg) advanceEggPowerup++;
+					if(spawnTwoJB)  advanceJBPowerup++;
+
+					if(player->powerup == MINI || player->powerup == SMALL)
+						spawnPowerup(EGG_POWERUP, rightTile, bottomTileForBottom+1);
+					else {
+						spawnPowerup(JB_POWERUP, rightTile, bottomTileForBottom+1);
+					}
+
+					level[bottomTileForBottom][rightTile].jumpBoost = 0;
+					level[bottomTileForBottom][rightTile].sprite = 29;
+				}
+			}
+			if(solidOT) {
+				*subjectY = bottomTileForBottom * 16 - subjectHeight;
 				rcode = 1;
 				
 				if(isPlayer) {
@@ -286,65 +322,59 @@ int checkCollisionOfSubject(int side, float *subjectX, float *subjectY, float su
 			}
 		}
 		if(side == SUBJECT_TOP) {
-			int solid = 0;
-			if(level[Y1Tile][X1Tile].solidOB ||
-			level[Y2Tile][X2Tile].solidOB)
-				solid = 1;
 			if(isPlayer && !(*velocityY < 0)) return 0;
-			if(solid) {
-				*subjectY = Y1Tile * 16 + 16;
+			if(solidOB) {
+				*subjectY = topTile * 16 + 16;
 				*velocityY = 50;
 				rcode = 1;
 			}
 
 			if(isPlayer) {
-				if(level[Y1Tile][X1Tile].jumpBoost || level[Y1Tile][X2Tile].jumpBoost) {
+				if(jumpBoostTopL || jumpBoostTopR) {
 					int spawnTwoEgg = 0; // STILL DOESNT WORK AHHHHHHHHHHHHHHHHHHHHHHHHHHH
 					int spawnTwoJB = 0;
-					if(level[Y1Tile][X1Tile].jumpBoost) {
+					if(jumpBoostTopL) {
 						PlaySound(sounds.blockPowerUpThrowSound);
 
 						if(player->powerup == MINI || player->powerup == SMALL) {
-							spawnPowerup(EGG_POWERUP, X1Tile, Y1Tile-1);
+							spawnPowerup(EGG_POWERUP, leftTile, topTile-1);
 							spawnTwoEgg = 1;
 						}
 						else {
-							spawnPowerup(JB_POWERUP, X1Tile, Y1Tile-1);
+							spawnPowerup(JB_POWERUP, leftTile, topTile-1);
 							spawnTwoJB = 1;
 						}
 
-						level[Y1Tile][X1Tile].jumpBoost = 0;
-						level[Y1Tile][X1Tile].sprite = 29;
+						level[topTile][leftTile].jumpBoost = 0;
+						level[topTile][leftTile].sprite = 29;
 					}
-					if(level[Y1Tile][X2Tile].jumpBoost) {
+					if(jumpBoostTopR) {
 						PlaySound(sounds.blockPowerUpThrowSound);
 
 						if(spawnTwoEgg) advanceEggPowerup++;
 						if(spawnTwoJB)  advanceJBPowerup++;
 
 						if(player->powerup == MINI || player->powerup == SMALL)
-							spawnPowerup(EGG_POWERUP, X2Tile, Y1Tile-1);
+							spawnPowerup(EGG_POWERUP, rightTile, topTile-1);
 						else {
-							spawnPowerup(JB_POWERUP, X2Tile, Y1Tile-1);
+							spawnPowerup(JB_POWERUP, rightTile, topTile-1);
 						}
 
-						level[Y1Tile][X2Tile].jumpBoost = 0;
-						level[Y1Tile][X2Tile].sprite = 29;
+						level[topTile][rightTile].jumpBoost = 0;
+						level[topTile][rightTile].sprite = 29;
 					}
 				}
 			}
 		}
 		if(side == SUBJECT_LEFT) {
-			if(level[Y1Tile][X1Tile].solidOR ||
-			level[Y2Tile][X2Tile].solidOR) {
-				*subjectX = (X1Tile*16) + 16;
+			if(solidOR) {
+				*subjectX = (leftTile*TILE_WIDTH) + TILE_WIDTH;
 				rcode = 1;
 			}
 		}
 		if(side == SUBJECT_RIGHT){
-			if(level[Y1Tile][X1Tile].solidOL ||
-			level[Y2Tile][X2Tile].solidOL) {
-				*subjectX = (X2Tile*16) - subjectWidth;
+			if(solidOL) {
+				*subjectX = (rightTile*TILE_WIDTH) - subjectWidth;
 				rcode = 1;
 			}
 		}
@@ -443,10 +473,10 @@ void moveAI(int x, SpriteAI *AI, float *posX, float *posY, float width, float dt
 	}
 }
 
-void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float width, float height, float texWidth, float texHeight, int spriteFrame, float playerX, float playerY, float dt) {
+void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float width, float height, float texWidth, float texHeight, int spriteFrame, struct Player *player, struct Sounds sounds, float dt) {
 	// very complicated thing (syncs rotating direction with horizontal movement direction)
 	float rotating = AI->rotating;
-	if(AI->state.movesStartingLeft || AI->state.movesOneWayX < 0 || (AI->state.chasesX && playerX < *posX))
+	if(AI->state.movesStartingLeft || AI->state.movesOneWayX < 0 || (AI->state.chasesX && player->x < *posX))
 		rotating = AI->syncRotationAndDirection ? (AI->state.directionLR == RIGHT ? (-rotating) : rotating) : rotating;
 	else rotating = AI->syncRotationAndDirection ? (AI->state.directionLR == LEFT ? (-rotating) : rotating) : rotating;
 	
@@ -455,15 +485,7 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 
 	struct Player miscSprite = {0, 0, 0, 0, 0, 0, AI->gravity};
 	struct Obj objSprite[2] = {0};
-	struct Sounds soundsSprite = {
-		0, //LoadSound("audio/sfx/jump.wav"),
-		0, //LoadSound("audio/sfx/double_jump.wav"),
-		0, //LoadSound("audio/sfx/player_hurt.wav"),
-		0, //LoadSound("audio/sfx/powerup.wav"),
-		0, //LoadSound("audio/sfx/block_powerup_throw.wav"),
-		0 //LoadSound("audio/sfx/player_dead.wav")
-	};
-
+	
 	if(!AI->state.notFirstCall) { // FIRST CALL ONLY ( STARTUP CONFIG )
 		AI->state.startX = *posX;
 		AI->state.startY = *posY;
@@ -593,12 +615,12 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 	}
 
 	if(AI->state.chasesX) {
-		if(playerX+AI->state.chaseOffsetRight < *posX) {//						LEFT
+		if(player->x+AI->state.chaseOffsetRight < *posX) {//						LEFT
 			//*posX -= AI->velocityX * dt;
 			AI->state.directionLR = LEFT;
 			AI->state.wantsToGoLR = LEFT;
 		}
-		else if(playerX-AI->state.chaseOffsetLeft > *posX) {//					RIGHT
+		else if(player->x-AI->state.chaseOffsetLeft > *posX) {//					RIGHT
 			//*posX += AI->velocityX * dt;
 			AI->state.directionLR = RIGHT;
 			AI->state.wantsToGoLR = RIGHT;
@@ -607,12 +629,12 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 	}
 
 	if(AI->state.chasesY) {
-		if(playerY+AI->state.chaseOffsetDown < *posY) {//						UP
+		if(player->y+AI->state.chaseOffsetDown < *posY) {//						UP
 			//*posY -= AI->velocityY * dt;
 			AI->state.directionUD = UP;
 			AI->state.wantsToGoUD = UP;
 		}
-		else if(playerY-AI->state.chaseOffsetUp > *posY) {//					DOWN
+		else if(player->y-AI->state.chaseOffsetUp > *posY) {//					DOWN
 			//*posY += AI->velocityY * dt;
 			AI->state.directionUD = DOWN;
 			AI->state.wantsToGoUD = DOWN;
@@ -627,7 +649,7 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 
 	if(!AI->noClip) {
 		//if(AI->velocityX > 0 && AI->state.directionLR == 0) {
-			if(checkCollisionOfSubject(SUBJECT_LEFT, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, soundsSprite, objSprite, 0, AI))
+			if(checkCollisionOfSubject(SUBJECT_LEFT, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, sounds, objSprite, 0, AI))
 				if(AI->state.movesStartingLeft || AI->state.movesStartingRight) {
 					//if(AI->state.directionLR == LEFT) AI->state.wantsToGoLR = RIGHT;
 					AI->state.directionLR = RIGHT;
@@ -637,7 +659,7 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 				}
 		//}
 		//else if(AI->velocityX > 0 && AI->state.directionLR == 1) {
-			if(checkCollisionOfSubject(SUBJECT_RIGHT, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, soundsSprite, objSprite, 0, AI))
+			if(checkCollisionOfSubject(SUBJECT_RIGHT, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, sounds, objSprite, 0, AI))
 				if(AI->state.movesStartingLeft || AI->state.movesStartingRight) {
 					//if(AI->state.directionLR == RIGHT) AI->state.wantsToGoLR = LEFT;
 					AI->state.directionLR = LEFT;
@@ -647,7 +669,7 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 				}
 		//}
 
-		if(checkCollisionOfSubject(SUBJECT_TOP, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, soundsSprite, objSprite, 0, AI))
+		if(checkCollisionOfSubject(SUBJECT_TOP, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, sounds, objSprite, 0, AI))
 			if(AI->state.movesStartingUp || AI->state.movesStartingDown) {
 				AI->state.directionUD = DOWN;
 				AI->state.wantsToGoUD = DOWN;
@@ -655,7 +677,7 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 				AI->state.turnAroundY = 1;
 			}
 		
-		if(checkCollisionOfSubject(SUBJECT_BOTTOM, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, soundsSprite, objSprite, 0, AI))
+		if(checkCollisionOfSubject(SUBJECT_BOTTOM, posX, posY, width, height, &AI->velocityY, &AI->velocityX, &miscSprite, sounds, objSprite, 0, AI))
 			if(AI->state.movesStartingUp || AI->state.movesStartingDown) {
 				AI->state.directionUD = UP;
 				AI->state.wantsToGoUD = UP;
@@ -663,6 +685,23 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 				AI->state.turnAroundY = 1;
 			}
 	}
+	
+	if(AI->eggPowerup || AI->jumpBoostPowerup) {
+		Rectangle playerRec = {player->x, player->y, player->width, player->height};
+		Rectangle AIRec = {*posX, *posY, width, height};
+		if(CheckCollisionRecs(playerRec, AIRec)) {
+			if(AI->eggPowerup) {
+				AI->eggPowerup = 0;
+				switchPowerup(player, 0, 0, EGG_POWERUP, sounds);
+			}
+			if(AI->jumpBoostPowerup) {
+				AI->jumpBoostPowerup = 0;
+				switchPowerup(player, 0, 0, JB_POWERUP, sounds);
+			}
+		}
+
+	}
+
 	float sourceWidth = AI->state.directionLR ? -texWidth : texWidth;
 
 	//   				 ============ DEBUG ============
@@ -769,6 +808,8 @@ int main(void)
 		.gravity = PLAYER_GRAVITY,
 		.x = 0.0f,
 		.y = 0.0f,
+		.width = PLAYER_WIDTH_BASE,
+		.height = 32,
 		.crouching = 0,
 		.slowingDown = 0,
 		.slowDownLeft = 0,
@@ -814,9 +855,7 @@ int main(void)
 	float accelXGain = 1.5f;
 	float accelXLoss = 2.0f;
 
-	float playerWidth = PLAYER_WIDTH_BASE;
 	float playerWidthTexture = 16;
-	float playerHeight = 32;
 	float playerRotation = 0.0f;
 
 	//float hurtleX = 26*16; float hurtleY = 12*16;
@@ -847,16 +886,16 @@ int main(void)
 		if(player.powerup == NORMAL) {
 			player.gravity = PLAYER_GRAVITY;
 			jumpForce = PLAYER_JUMPFORCE;
-			playerWidth = PLAYER_WIDTH_BASE; playerHeight = 16;}
+			player.width = PLAYER_WIDTH_BASE; player.height = 16;}
 		else if(player.powerup == SUPER ||
 		        player.powerup == JUMP_BOOST) {
 					player.gravity = PLAYER_GRAVITY;
 					jumpForce = PLAYER_JUMPFORCE;
-					playerWidth = PLAYER_WIDTH_BASE; playerHeight = 32;}
+					player.width = PLAYER_WIDTH_BASE; player.height = 32;}
 		if(player.powerup == MINI) {
 			player.gravity = PLAYER_GRAVITY - 480.0f; // 410
 			jumpForce = PLAYER_JUMPFORCE + 130; // 100
-			playerWidth = 8; playerHeight = 8;
+			player.width = 8; player.height = 8;
 		}
 
 			timer += dt;
@@ -914,7 +953,7 @@ int main(void)
 						freeEggPowerupSlot = i;
 					}
 					else if(usedEggPowerup[i]) {
-						updateAI(&eggPowerupAI[i], eggPowerupTX, &eggPowerupPos[i].x, &eggPowerupPos[i].y, EGG_POWERUP_WIDTH, EGG_POWERUP_HEIGHT, 16, 16, 0, player.x, player.y, dt);
+						updateAI(&eggPowerupAI[i], eggPowerupTX, &eggPowerupPos[i].x, &eggPowerupPos[i].y, EGG_POWERUP_WIDTH, EGG_POWERUP_HEIGHT, 16, 16, 0, &player, sounds, dt);
 					}
 
 					// jump boost
@@ -923,7 +962,7 @@ int main(void)
 						freeJBPowerupSlot = i;
 					}
 					else if(usedJBPowerup[i]) {
-						updateAI(&JBPowerupAI[i], JBPowerupTX, &JBPowerupPos[i].x, &JBPowerupPos[i].y, JB_POWERUP_WIDTH, JB_POWERUP_HEIGHT, 16, 16, 0, player.x, player.y, dt);
+						updateAI(&JBPowerupAI[i], JBPowerupTX, &JBPowerupPos[i].x, &JBPowerupPos[i].y, JB_POWERUP_WIDTH, JB_POWERUP_HEIGHT, 16, 16, 0, &player, sounds, dt);
 					}
 				}
 				if(advanceEggPowerup > MAX_POWERUP_SPAWN) advanceEggPowerup = 0;
@@ -934,10 +973,10 @@ int main(void)
 			}
 			
 			//FALL
-			checkCollisionOfSubject(SUBJECT_BOTTOM, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+			checkCollisionOfSubject(SUBJECT_BOTTOM, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
 			
 			// HIT CEILING (PART OF JUMP)
-			checkCollisionOfSubject(SUBJECT_TOP, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+			checkCollisionOfSubject(SUBJECT_TOP, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
 			
 			// JUMP
 			if(jumpBuffer > 0 && player.grounded) {
@@ -1012,14 +1051,14 @@ int main(void)
 					player.x += velocityX * dt;
 					facingLeft = 0;
 
-					if(player.x > LEVEL_WIDTH_PIXEL - playerWidth)
-						player.x = LEVEL_WIDTH_PIXEL - playerWidth;
+					if(player.x > LEVEL_WIDTH_PIXEL - player.width)
+						player.x = LEVEL_WIDTH_PIXEL - player.width;
 				}
 
 			}
 			
-			checkCollisionOfSubject(SUBJECT_LEFT, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
-			checkCollisionOfSubject(SUBJECT_RIGHT, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+			checkCollisionOfSubject(SUBJECT_LEFT, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+			checkCollisionOfSubject(SUBJECT_RIGHT, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
 
 			if(!player.grounded) player.frictionSliding = 0;
 
@@ -1035,11 +1074,11 @@ int main(void)
 				else {
 					if(player.frictionSlideLeft) {
 						player.x -= (velocityX-frictionSlideAccelXLoss) * dt;
-						checkCollisionOfSubject(SUBJECT_LEFT, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+						checkCollisionOfSubject(SUBJECT_LEFT, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
 					}
 					else {
 						player.x += (velocityX-frictionSlideAccelXLoss) * dt;
-						checkCollisionOfSubject(SUBJECT_RIGHT, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+						checkCollisionOfSubject(SUBJECT_RIGHT, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
 					}
 				}
 			}
@@ -1053,11 +1092,11 @@ int main(void)
 				else {
 					if(player.slowDownLeft) {
 						player.x -= (velocityX-frictionSlideAccelXLoss) * dt;
-						checkCollisionOfSubject(SUBJECT_LEFT, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+						checkCollisionOfSubject(SUBJECT_LEFT, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
 					}
 					else {
 						player.x += (velocityX-frictionSlideAccelXLoss) * dt;
-						checkCollisionOfSubject(SUBJECT_RIGHT, &player.x, &player.y, playerWidth, playerHeight, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
+						checkCollisionOfSubject(SUBJECT_RIGHT, &player.x, &player.y, player.width, player.height, &velocityY, &velocityX, &player, sounds, Object, 1, &__testAI);
 					}
 				}
 			}
@@ -1183,7 +1222,7 @@ int main(void)
 				spriteScaleY = 16;
 			}
 
-			//updateAI(&__testAI, hurtle, &hurtleX, &hurtleY, hurtleW, hurtleH, hurtleW, hurtleH, frame, player.x, player.y, dt);
+			//updateAI(&__testAI, hurtle, &hurtleX, &hurtleY, hurtleW, hurtleH, hurtleW, hurtleH, frame, &player, sounds, dt);
 
 			for(int i = 0; i < SPRITE_LIMIT; i++) {
 				if(!sprites[i].unused) {
@@ -1191,15 +1230,15 @@ int main(void)
 						&sprites[i].x, &sprites[i].y,
 						sprites[i].width, sprites[i].height,
 						sprites[i].texWidth, sprites[i].texHeight,
-						frame, player.x, player.y, dt);
+						frame, &player, sounds, dt);
 				}
 			}
 
 			if(!invinc_frame)
 				DrawTexturePro(
 					playerSprite,
-					(Rectangle){spriteFrameX*spriteScaleX, spriteFrameY*spriteScaleY, playerWidthMirror, playerHeight},
-					(Rectangle){playerXTexture, player.y, playerWidthTexture, playerHeight},
+					(Rectangle){spriteFrameX*spriteScaleX, spriteFrameY*spriteScaleY, playerWidthMirror, player.height},
+					(Rectangle){playerXTexture, player.y, playerWidthTexture, player.height},
 					(Vector2){0, 0},
 					0.0f, WHITE);
 
