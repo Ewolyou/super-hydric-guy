@@ -297,6 +297,7 @@ int main(void) {
 				gravityEdit = CheckCollisionPointRec(mouse, gravityBox);
 			}
 
+			// HURTS section
 			if(CheckCollisionPointRec(mouse, hurtsOTBox) && noEdit) {
 				DrawRectangleLines(AI_INFO_START_X-10, hurtsOTBox.y-3, hurtsOTBox.width, hurtsOTBox.height+6, BLACK);
 				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -325,6 +326,7 @@ int main(void) {
 					if(AIs[selectedAI].hurtsOB > 3) AIs[selectedAI].hurtsOB = 0;
 				}
 			}
+			// PHYSICS / ETC. section
 			else if(CheckCollisionPointRec(mouse, floatsBox) && noEdit) {
 				DrawRectangleLines(AI_INFO_START_X-10, floatsBox.y-3, floatsBox.width, floatsBox.height+2, BLACK);
 				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -345,6 +347,7 @@ int main(void) {
 				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
 					AIs[selectedAI].syncRotationAndDirection = !AIs[selectedAI].syncRotationAndDirection;
 			}
+			// POWERUP section
 			else if(CheckCollisionPointRec(mouse, eggPowerupBox) && noEdit) {
 				DrawRectangleLines(AI_INFO_START_X-10, eggPowerupBox.y-3, eggPowerupBox.width, eggPowerupBox.height+2, BLACK);
 				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
@@ -355,9 +358,40 @@ int main(void) {
 				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
 					AIs[selectedAI].jumpBoostPowerup = !AIs[selectedAI].jumpBoostPowerup;
 			}
+			// SOLID section
+			else if(CheckCollisionPointRec(mouse, solidOTBox) && noEdit) {
+				DrawRectangleLines(AI_INFO_START_X-10, solidOTBox.y-3, solidOTBox.width, solidOTBox.height+6, BLACK);
+				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+					AIs[selectedAI].solidOT++;
+					if(AIs[selectedAI].solidOT > 3) AIs[selectedAI].solidOT = 0;
+				}
+			}
+			else if(CheckCollisionPointRec(mouse, solidOLBox) && noEdit) {
+				DrawRectangleLines(AI_INFO_START_X-10, solidOLBox.y-3, solidOLBox.width, solidOLBox.height+6, BLACK);
+				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+					AIs[selectedAI].solidOL++;
+					if(AIs[selectedAI].solidOL > 3) AIs[selectedAI].solidOL = 0;
+				}
+			}
+			else if(CheckCollisionPointRec(mouse, solidORBox) && noEdit) {
+				DrawRectangleLines(AI_INFO_START_X-10, solidORBox.y-3, solidORBox.width, solidORBox.height+6, BLACK);
+				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+					AIs[selectedAI].solidOR++;
+					if(AIs[selectedAI].solidOR > 3) AIs[selectedAI].solidOR = 0;
+				}
+			}
+			else if(CheckCollisionPointRec(mouse, solidOBBox) && noEdit) {
+				DrawRectangleLines(AI_INFO_START_X-10, solidOBBox.y-3, solidOBBox.width, solidOBBox.height+6, BLACK);
+				if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+					AIs[selectedAI].solidOB++;
+					if(AIs[selectedAI].solidOB > 3) AIs[selectedAI].solidOB = 0;
+				}
+			}
+
 
 			DrawText(TextFormat("Used AI State ID (\"%s\"):", AIStateNames[AIs[selectedAI].stateID]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*1), AIFontSize-2, BLACK);
 			GuiValueBox(AIStateBox, NULL, &AIs[selectedAI].stateID, 0, AI_STATE_LIMIT-1, AIStateBoxEdit);
+			// good old staircase
 			DrawText(TextFormat("Hurts On Top: %s", PlayerNPCText[AIs[selectedAI].hurtsOT]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*2), AIFontSize, AIs[selectedAI].hurtsOT ? DARKGREEN : RED);
 			DrawText(TextFormat("Hurts On Left: %s", PlayerNPCText[AIs[selectedAI].hurtsOL]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*3), AIFontSize, AIs[selectedAI].hurtsOL ? DARKGREEN : RED);
 			DrawText(TextFormat("Hurts On Right: %s", PlayerNPCText[AIs[selectedAI].hurtsOR]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*4), AIFontSize, AIs[selectedAI].hurtsOR ? DARKGREEN : RED);
@@ -409,7 +443,11 @@ int main(void) {
 			
 			DrawText("Egg Powerup", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*18), AIFontSize, AIs[selectedAI].eggPowerup ? DARKGREEN : RED);
 			DrawText("Jump Boost Powerup", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*19), AIFontSize, AIs[selectedAI].jumpBoostPowerup ? DARKGREEN : RED);
-
+			// staircases will NEVER end >:)
+			DrawText(TextFormat("Solid On Top: %s", PlayerNPCText[AIs[selectedAI].solidOT]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*20), AIFontSize, AIs[selectedAI].solidOT ? DARKGREEN : RED);
+			DrawText(TextFormat("Solid On Left: %s", PlayerNPCText[AIs[selectedAI].solidOL]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*21), AIFontSize, AIs[selectedAI].solidOL ? DARKGREEN : RED);
+			DrawText(TextFormat("Solid On Right: %s", PlayerNPCText[AIs[selectedAI].solidOR]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*22), AIFontSize, AIs[selectedAI].solidOR ? DARKGREEN : RED);
+			DrawText(TextFormat("Solid On Bottom: %s", PlayerNPCText[AIs[selectedAI].solidOB]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*23), AIFontSize, AIs[selectedAI].solidOB ? DARKGREEN : RED);
 			/*if(!maxSpeedXEdit) {
 				char *end;
 				float value = strtof(AIs[selectedAI].maxSpeedXText, &end);
