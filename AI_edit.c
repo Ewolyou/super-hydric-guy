@@ -7,8 +7,8 @@
 #include "level.h"
 #include <string.h>
 
-#define AI_EDIT_WINDOW_WIDTH 1300
-#define AI_EDIT_WINDOW_HEIGHT 910
+#define AI_EDIT_WINDOW_WIDTH 1600
+#define AI_EDIT_WINDOW_HEIGHT 1000
 
 #define AI_TAB_WIDTH 30
 #define AI_TAB_HEIGHT 20
@@ -29,6 +29,10 @@
 #define AI_SELECTION_END_Y ((AI_SELECTION_START_Y+(AI_LIMIT*AIFontSize))+0)
 
 #define SPLIT_LINE_X ((AI_EDIT_WINDOW_WIDTH/2)-301)
+
+#define CHASE_OFFSET_X 	   800
+#define MOVES_STARTING_D_X 960
+#define MOST_BOX_X		   780
 
 
 AIState UnusedAIState = {0};
@@ -219,7 +223,7 @@ int main(void) {
 							  (Vector2){0, 0}, 0.0f, WHITE);
 		
 		if(AIEditMode && noEdit) { // ========================== AI EDIT OUTLINE HIGHLIGHT AND SELECT ==================
-			DrawRectangleLines(AI_SELECTION_START_X, (selectedAI+2.4f)*AIFontSize, AI_SELECTION_END_X - AI_SELECTION_START_X, AIFontSize, BLUE);
+			DrawRectangleLines(AI_SELECTION_START_X, AI_SELECTION_START_Y+(selectedAI*AIFontSize), AI_SELECTION_END_X - AI_SELECTION_START_X, AIFontSize, BLUE);
 			for(int y = 0; y < AI_LIMIT; y++) {
 				int rowY = AI_SELECTION_START_Y + (y*AIFontSize);
 				//DrawText(TextFormat("rowY: %d", rowY), 500, 500, 20, RED);
@@ -233,7 +237,7 @@ int main(void) {
 			}
 		}
 		else if(!AIEditMode && noEdit) { // ========================== STATE EDIT OUTLINE HIGHLIGHT AND SELECT ==================
-			DrawRectangleLines(AI_SELECTION_START_X, (selectedState+2.4f)*AIStateFontSize, AI_SELECTION_END_X - AI_SELECTION_START_X, AIStateFontSize, BLUE);
+			DrawRectangleLines(AI_SELECTION_START_X, AI_SELECTION_START_Y+(selectedState*AIStateFontSize), AI_SELECTION_END_X - AI_SELECTION_START_X, AIStateFontSize, BLUE);
 			for(int y = 0; y < AI_STATE_LIMIT; y++) {
 				int rowY = AI_SELECTION_START_Y + (y*AIStateFontSize);
 				//DrawText(TextFormat("rowY: %d", rowY), 500, 500, 20, RED);
@@ -256,33 +260,38 @@ int main(void) {
 		if(AIEditMode) { // =========================== ALL AI EDIT STUFF =============================
 			GuiTextBox(AINameBox, AINames[selectedAI], sizeof(AINames[selectedAI]), AINameBoxEdit);
 
-			Rectangle AIStateBox = {AI_INFO_START_X+860, AI_INFO_START_Y+AIFontGap, 50, AIFontSize-2};
+			Rectangle AIStateBox = {AI_INFO_START_X+MOVES_STARTING_D_X, AI_INFO_START_Y+AIFontGap, 50, AIFontSize-2};
 
 			Rectangle hurtsOTBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*2), AI_INFO_END_X, AIFontSize};
 			Rectangle hurtsOLBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*3), AI_INFO_END_X, AIFontSize};
 			Rectangle hurtsORBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*4), AI_INFO_END_X, AIFontSize};
 			Rectangle hurtsOBBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*5), AI_INFO_END_X, AIFontSize};
 
-			Rectangle maxSpeedXBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*6), 250, AIFontSize};
-			Rectangle minSpeedXBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*7), 250, AIFontSize};
+			Rectangle maxSpeedXBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*6), 250, AIFontSize};
+			Rectangle minSpeedXBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*7), 250, AIFontSize};
 
-			Rectangle maxSpeedYBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*8), 250, AIFontSize};
-			Rectangle minSpeedYBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*9), 250, AIFontSize};
+			Rectangle maxSpeedYBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*8), 250, AIFontSize};
+			Rectangle minSpeedYBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*9), 250, AIFontSize};
 
-			Rectangle accelXGainBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*10), 250, AIFontSize};
-			Rectangle accelYGainBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*11), 250, AIFontSize};
+			Rectangle accelXGainBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*10), 250, AIFontSize};
+			Rectangle accelYGainBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*11), 250, AIFontSize};
 
-			Rectangle healthBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*12), 250, AIFontSize};
+			Rectangle healthBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*12), 250, AIFontSize};
 
-			Rectangle rotatingBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*13), 250, AIFontSize};
+			Rectangle rotatingBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*13), 250, AIFontSize};
 			Rectangle syncRotationAndDirectionBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*14), AI_INFO_END_X, AIFontSize};
 
 			Rectangle floatsBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*15), AI_INFO_END_X, AIFontSize};
 			Rectangle noClipBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*16), AI_INFO_END_X, AIFontSize};
-			Rectangle gravityBox = {AI_INFO_START_X+650, AI_INFO_START_Y+(AIFontGap*17), 250, AIFontSize};
+			Rectangle gravityBox = {AI_INFO_START_X+MOST_BOX_X, AI_INFO_START_Y+(AIFontGap*17), 250, AIFontSize};
 
 			Rectangle eggPowerupBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*18), AI_INFO_END_X, AIFontSize};
 			Rectangle jumpBoostPowerupBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*19), AI_INFO_END_X, AIFontSize};
+
+			Rectangle solidOTBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*20), AI_INFO_END_X, AIFontSize};
+			Rectangle solidOLBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*21), AI_INFO_END_X, AIFontSize};
+			Rectangle solidORBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*22), AI_INFO_END_X, AIFontSize};
+			Rectangle solidOBBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*23), AI_INFO_END_X, AIFontSize};
 
 			if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && noEdit) { // ========================= AISTATE ID EDIT ==================
 				AIStateBoxEdit = CheckCollisionPointRec(mouse, AIStateBox);
@@ -396,34 +405,34 @@ int main(void) {
 			DrawText(TextFormat("Hurts On Left: %s", PlayerNPCText[AIs[selectedAI].hurtsOL]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*3), AIFontSize, AIs[selectedAI].hurtsOL ? DARKGREEN : RED);
 			DrawText(TextFormat("Hurts On Right: %s", PlayerNPCText[AIs[selectedAI].hurtsOR]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*4), AIFontSize, AIs[selectedAI].hurtsOR ? DARKGREEN : RED);
 			DrawText(TextFormat("Hurts On Bottom: %s", PlayerNPCText[AIs[selectedAI].hurtsOB]), AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*5), AIFontSize, AIs[selectedAI].hurtsOB ? DARKGREEN : RED);
-			
+
 			DrawText("Maximum Speed X (positive float value):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*6), AIFontSize, BLACK);
 			//GuiTextBox(maxSpeedXBox, AIs[selectedAI].maxSpeedXText, sizeof(AIs[selectedAI].maxSpeedXText), maxSpeedXEdit);
 			GuiValueBoxFloat(maxSpeedXBox, NULL, AIs[selectedAI].maxSpeedXText, &AIs[selectedAI].maxSpeedX, maxSpeedXEdit);
-			
+
 			DrawText("Minimum Speed X (positive float value):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*7), AIFontSize, BLACK);
 			//GuiTextBox(minSpeedXBox, AIs[selectedAI].minSpeedXText, sizeof(AIs[selectedAI].minSpeedXText), minSpeedXEdit);
 			GuiValueBoxFloat(minSpeedXBox, NULL, AIs[selectedAI].minSpeedXText, &AIs[selectedAI].minSpeedX, minSpeedXEdit);
-			
+
 			DrawText("Maximum Speed Y (positive float value):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*8), AIFontSize, BLACK);
 			//GuiTextBox(maxSpeedYBox, AIs[selectedAI].maxSpeedYText, sizeof(AIs[selectedAI].maxSpeedYText), maxSpeedYEdit);
 			GuiValueBoxFloat(maxSpeedYBox, NULL, AIs[selectedAI].maxSpeedYText, &AIs[selectedAI].maxSpeedY, maxSpeedYEdit);
-			
+
 			DrawText("Minimum Speed Y (positive float value):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*9), AIFontSize, BLACK);
 			//GuiTextBox(minSpeedYBox, AIs[selectedAI].minSpeedYText, sizeof(AIs[selectedAI].minSpeedYText), minSpeedYEdit);
 			GuiValueBoxFloat(minSpeedYBox, NULL, AIs[selectedAI].minSpeedYText, &AIs[selectedAI].minSpeedY, minSpeedYEdit);
-			
+
 			DrawText("Acceleration Gain X (positive float value):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*10), AIFontSize, BLACK);
 			//GuiTextBox(accelXGainBox, AIs[selectedAI].accelXGainText, sizeof(AIs[selectedAI].), accelXGainEdit);
 			GuiValueBoxFloat(accelXGainBox, NULL, AIs[selectedAI].accelXGainText, &AIs[selectedAI].accelXGain, accelXGainEdit);
-			
+
 			DrawText("Acceleration Gain Y (positive float value):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*11), AIFontSize, BLACK);
 			//GuiTextBox(accelYGainBox, AIs[selectedAI].accelYGainText, sizeof(AIs[selectedAI].accelYGainText), accelYGainEdit);
 			GuiValueBoxFloat(accelYGainBox, NULL, AIs[selectedAI].accelYGainText, &AIs[selectedAI].accelYGain, accelYGainEdit);
-			
+
 			DrawText("Health (unused lol):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*12), AIFontSize, BLACK);
 			GuiValueBox(healthBox, NULL, &AIs[selectedAI].health, -1, LEVEL_WIDTH*2, healthEdit);
-			
+
 			int CWAntiCWTextValue = 1;
 			if(AIs[selectedAI].rotating > 0) CWAntiCWTextValue = 0;
 			else if(AIs[selectedAI].rotating == 0) CWAntiCWTextValue = 1;
@@ -436,11 +445,11 @@ int main(void) {
 			DrawText("Sync Rotation Direction And Movement Direction", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*14), AIFontSize, AIs[selectedAI].syncRotationAndDirection ? DARKGREEN : RED);
 			DrawText("Floats (no gravity)", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*15), AIFontSize, AIs[selectedAI].floats ? DARKGREEN : RED);
 			DrawText("No Clip (does not collide with tiles)", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*16), AIFontSize, AIs[selectedAI].noClip ? DARKGREEN : RED);
-			
+
 			DrawText("Gravity (<0 upward pull, >0 downward pull; float value):", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*17), AIFontSize-1, BLACK);
 			//GuiTextBox(gravityBox, AIs[selectedAI].gravityText, sizeof(AIs[selectedAI].gravityText), gravityEdit);
 			GuiValueBoxFloat(gravityBox, NULL, AIs[selectedAI].gravityText, &AIs[selectedAI].gravity, gravityEdit);
-			
+
 			DrawText("Egg Powerup", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*18), AIFontSize, AIs[selectedAI].eggPowerup ? DARKGREEN : RED);
 			DrawText("Jump Boost Powerup", AI_INFO_START_X, AI_INFO_START_Y+(AIFontGap*19), AIFontSize, AIs[selectedAI].jumpBoostPowerup ? DARKGREEN : RED);
 			// staircases will NEVER end >:)
@@ -518,25 +527,25 @@ int main(void) {
 
 			//DrawText(TextFormat("max speed float: %f", AIs[selectedAI].maxSpeed), 800, 800, 20, RED);
 		}
-		
+
 		else if(!AIEditMode) { // ====================================== ALL STATE EDIT STUFF ================================
 			GuiTextBox(AINameBox, AIStateNames[selectedState], sizeof(AIStateNames[selectedState]), AINameBoxEdit);
 
 			Rectangle chasesXBox = {AI_INFO_START_X, AI_INFO_START_Y+AIStateFontGap, AI_INFO_END_X, AIStateFontSize};
 			Rectangle chasesYBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIStateFontGap*2), AI_INFO_END_X, AIStateFontSize};
 
-			Rectangle chaseOffsetLeftBox = {AI_INFO_START_X+500, AI_INFO_START_Y+(AIStateFontGap*3), 250, AIStateFontSize};
-			Rectangle chaseOffsetRightBox = {AI_INFO_START_X+500, AI_INFO_START_Y+(AIStateFontGap*4), 250, AIStateFontSize};
-			Rectangle chaseOffsetUpBox = {AI_INFO_START_X+500, AI_INFO_START_Y+(AIStateFontGap*5), 250, AIStateFontSize};
-			Rectangle chaseOffsetDownBox = {AI_INFO_START_X+500, AI_INFO_START_Y+(AIStateFontGap*6), 250, AIStateFontSize};
+			Rectangle chaseOffsetLeftBox = {AI_INFO_START_X+CHASE_OFFSET_X, AI_INFO_START_Y+(AIStateFontGap*3), 250, AIStateFontSize};
+			Rectangle chaseOffsetRightBox = {AI_INFO_START_X+CHASE_OFFSET_X, AI_INFO_START_Y+(AIStateFontGap*4), 250, AIStateFontSize};
+			Rectangle chaseOffsetUpBox = {AI_INFO_START_X+CHASE_OFFSET_X, AI_INFO_START_Y+(AIStateFontGap*5), 250, AIStateFontSize};
+			Rectangle chaseOffsetDownBox = {AI_INFO_START_X+CHASE_OFFSET_X, AI_INFO_START_Y+(AIStateFontGap*6), 250, AIStateFontSize};
 
 			Rectangle movesOneWayXBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIStateFontGap*7), AI_INFO_END_X, AIStateFontSize};
 			Rectangle movesOneWayYBox = {AI_INFO_START_X, AI_INFO_START_Y+(AIStateFontGap*8), AI_INFO_END_X, AIStateFontSize};
 
-			Rectangle movesStartingLeftBox = {AI_INFO_START_X+860, AI_INFO_START_Y+(AIStateFontGap*9), 50, AIStateFontSize};
-			Rectangle movesStartingRightBox = {AI_INFO_START_X+860, AI_INFO_START_Y+(AIStateFontGap*10), 50, AIStateFontSize};
-			Rectangle movesStartingUpBox = {AI_INFO_START_X+860, AI_INFO_START_Y+(AIStateFontGap*11), 50, AIStateFontSize};
-			Rectangle movesStartingDownBox = {AI_INFO_START_X+860, AI_INFO_START_Y+(AIStateFontGap*12), 50, AIStateFontSize};
+			Rectangle movesStartingLeftBox = {AI_INFO_START_X+MOVES_STARTING_D_X, AI_INFO_START_Y+(AIStateFontGap*9), 50, AIStateFontSize};
+			Rectangle movesStartingRightBox = {AI_INFO_START_X+MOVES_STARTING_D_X, AI_INFO_START_Y+(AIStateFontGap*10), 50, AIStateFontSize};
+			Rectangle movesStartingUpBox = {AI_INFO_START_X+MOVES_STARTING_D_X, AI_INFO_START_Y+(AIStateFontGap*11), 50, AIStateFontSize};
+			Rectangle movesStartingDownBox = {AI_INFO_START_X+MOVES_STARTING_D_X, AI_INFO_START_Y+(AIStateFontGap*12), 50, AIStateFontSize};
 
 			if(CheckCollisionPointRec(mouse, chasesXBox) && noEdit) {
 				DrawRectangleLines(AI_INFO_START_X-10, chasesXBox.y-3, chasesXBox.width, chasesXBox.height+2, BLACK);
@@ -658,13 +667,13 @@ int main(void) {
 		if(AIEditMode) {
 			for(int i = 0; i < AI_LIMIT; i++) {
 				Color textColor = strcmp(AINames[i], UNUSED_TEXT) ? BLACK : LIGHTGRAY;
-				DrawText(TextFormat("%-20s (ID %d)", AINames[i], i), AI_SELECTION_START_X+5, (AIFontSize*(i))+AI_SELECTION_START_Y, AIFontSize, textColor);
+				DrawText(TextFormat("%-30s (ID %-2d)", AINames[i], i), AI_SELECTION_START_X+5, (AIFontSize*(i))+AI_SELECTION_START_Y, AIFontSize, textColor);
 			}
 		}
 		else if(!AIEditMode) {
 			for(int i = 0; i < AI_STATE_LIMIT; i++) {
 				Color textColor = strcmp(AIStateNames[i], UNUSED_TEXT) ? BLACK : LIGHTGRAY;
-				DrawText(TextFormat("%-20s (ID %d)", AIStateNames[i], i), AI_SELECTION_START_X+5, (AIStateFontSize*(i))+AI_SELECTION_START_Y, AIStateFontSize, textColor);
+				DrawText(TextFormat("%-30s (ID %-2d)", AIStateNames[i], i), AI_SELECTION_START_X+5, (AIStateFontSize*(i))+AI_SELECTION_START_Y, AIStateFontSize, textColor);
 			}
 		}
 

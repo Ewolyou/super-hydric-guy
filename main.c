@@ -240,8 +240,7 @@ int checkCollisionOfSubject(int side, float *subjectX, float *subjectY, float su
 	if(X1Tile >= 0 && X1Tile < LEVEL_WIDTH &&
 	X2Tile >= 0 && X2Tile < LEVEL_WIDTH &&
 	Y1Tile >= 0 && Y1Tile < LEVEL_HEIGHT &&
-	Y2Tile >= 0 && Y2Tile < LEVEL_HEIGHT)
-	{
+	Y2Tile >= 0 && Y2Tile < LEVEL_HEIGHT) {
 		if(side == SUBJECT_BOTTOM){
 			int solid = 0;
 			if(level[Y1Tile][X1Tile].solidOT ||
@@ -387,6 +386,59 @@ int checkCollisionOfSubject(int side, float *subjectX, float *subjectY, float su
 			X2Tile < 0 || X2Tile > LEVEL_WIDTH )
 				rcode = 1;
 
+	if(isPlayer) {
+		for(int i = 0; i < SPRITE_LIMIT; i++) {
+			Rectangle spriteRec = {sprites[i].x, sprites[i].y, sprites[i].width, sprites[i].height};
+			// bottom
+			if(*subjectY+subjectHeight < sprites[i].y && CheckCollisionRecs(subjectRec, spriteRec)) {
+				if(sprites[i].AI.solidOT) {
+					*subjectY = Y2Tile * 16 - subjectHeight;
+					
+					player->grounded = 1;
+					player->groundPounding = 0;
+					*velocityY = 0;
+
+					if(player->powerup == JUMP_BOOST) player->doubleJump = 1;
+						
+					else if(!AI->floats) *velocityY = 0;
+				}
+				if(sprites[i].AI.hurtsOT && !player->invincible)
+					switchPowerup(player, 1, 0, 0, sounds);
+
+				rcode = 1;
+			}
+			// top
+			if(*subjectY > sprites[i].y+sprites[i].height && CheckCollisionRecs(subjectRec, spriteRec)) {
+				if(sprites[i].AI.solidOB) {
+					*subjectY = Y1Tile * 16 + 16;
+					*velocityY = 50;
+				}
+				if(sprites[i].AI.hurtsOB && !player->invincible)
+					switchPowerup(player, 1, 0, 0, sounds);
+
+				rcode = 1;
+			}
+			// left
+			if(*subjectX+subjectWidth < sprites[i].x && CheckCollisionRecs(subjectRec, spriteRec)) {
+				if(sprites[i].AI.solidOR)
+					*subjectX = (X1Tile*16) + 16;
+				if(sprites[i].AI.hurtsOR && !player->invincible)
+					switchPowerup(player, 1, 0, 0, sounds);
+				
+				rcode = 1;
+			}
+			// right
+			if(*subjectX < sprites[i].x+sprites[i].width && CheckCollisionRecs(subjectRec, spriteRec)) {
+				if(sprites[i].AI.solidOL)
+					*subjectX = (X2Tile*16) - subjectWidth;
+				if(sprites[i].AI.hurtsOL && !player->invincible)
+					switchPowerup(player, 1, 0, 0, sounds);
+				
+				rcode = 1;
+			}
+		}
+	}
+
 	if(isPlayer && rcode == 1 && (side == SUBJECT_LEFT || side == SUBJECT_RIGHT)) {
 		*velocityX = minSpeed;
 	}
@@ -448,7 +500,7 @@ void moveAI(int x, SpriteAI *AI, float *posX, float *posY, float width, float dt
 	}
 }
 
-void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float width, float height, float texWidth, float texHeight, int spriteFrame, struct Player *player, struct Sounds sounds, float dt) {
+void updateAI(FinalSprite *AISprite, SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float width, float height, float texWidth, float texHeight, int spriteFrame, struct Player *player, struct Sounds sounds, float dt) {
 	// very complicated thing (syncs rotating direction with horizontal movement direction)
 	float rotating = AI->rotating;
 	if(AI->state.movesStartingLeft || AI->state.movesOneWayX < 0 || (AI->state.chasesX && player->x < *posX))
@@ -667,10 +719,12 @@ void updateAI(SpriteAI *AI, Texture2D sprite, float *posX, float *posY, float wi
 		if(CheckCollisionRecs(playerRec, AIRec)) {
 			if(AI->eggPowerup) {
 				AI->eggPowerup = 0;
+				AISprite->unused = 1;
 				switchPowerup(player, 0, 0, EGG_POWERUP, sounds);
 			}
 			if(AI->jumpBoostPowerup) {
 				AI->jumpBoostPowerup = 0;
+				AISprite->unused = 1;
 				switchPowerup(player, 0, 0, JB_POWERUP, sounds);
 			}
 		}
@@ -928,7 +982,7 @@ int main(void)
 						freeEggPowerupSlot = i;
 					}
 					else if(usedEggPowerup[i]) {
-						updateAI(&eggPowerupAI[i], eggPowerupTX, &eggPowerupPos[i].x, &eggPowerupPos[i].y, EGG_POWERUP_WIDTH, EGG_POWERUP_HEIGHT, 16, 16, 0, &player, sounds, dt);
+						updateAI(NULL, &eggPowerupAI[i], eggPowerupTX, &eggPowerupPos[i].x, &eggPowerupPos[i].y, EGG_POWERUP_WIDTH, EGG_POWERUP_HEIGHT, 16, 16, 0, &player, sounds, dt);
 					}
 
 					// jump boost
@@ -937,7 +991,7 @@ int main(void)
 						freeJBPowerupSlot = i;
 					}
 					else if(usedJBPowerup[i]) {
-						updateAI(&JBPowerupAI[i], JBPowerupTX, &JBPowerupPos[i].x, &JBPowerupPos[i].y, JB_POWERUP_WIDTH, JB_POWERUP_HEIGHT, 16, 16, 0, &player, sounds, dt);
+						updateAI(NULL, &JBPowerupAI[i], JBPowerupTX, &JBPowerupPos[i].x, &JBPowerupPos[i].y, JB_POWERUP_WIDTH, JB_POWERUP_HEIGHT, 16, 16, 0, &player, sounds, dt);
 					}
 				}
 				if(advanceEggPowerup > MAX_POWERUP_SPAWN) advanceEggPowerup = 0;
@@ -1197,11 +1251,11 @@ int main(void)
 				spriteScaleY = 16;
 			}
 
-			//updateAI(&__testAI, hurtle, &hurtleX, &hurtleY, hurtleW, hurtleH, hurtleW, hurtleH, frame, &player, sounds, dt);
+			//updateAI(NULL, &__testAI, hurtle, &hurtleX, &hurtleY, hurtleW, hurtleH, hurtleW, hurtleH, frame, &player, sounds, dt);
 
 			for(int i = 0; i < SPRITE_LIMIT; i++) {
 				if(!sprites[i].unused) {
-					updateAI(&sprites[i].AI, textures[sprites[i].textureID],
+					updateAI(&sprites[i], &sprites[i].AI, textures[sprites[i].textureID],
 						&sprites[i].x, &sprites[i].y,
 						sprites[i].width, sprites[i].height,
 						sprites[i].texWidth, sprites[i].texHeight,

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-set -e
+set -eo pipefail
 
 gcc -c level.c -o level.o
 gcc -c AI_list.c -o AI_list.o 
